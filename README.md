@@ -25,10 +25,12 @@ two-bidder job or a forty-bidder job", because that decides whether the effort i
 | LightGBM, Poisson objective | 0.6421 | **14.825** |
 | **LightGBM, quantile 0.5 (shipped)** | **0.4520** | 18.9 |
 
-- 28% lower error than the strongest baseline (0.4520 against 0.6294).
+- 28% lower error than the strongest of these baselines (0.4520 against 0.6294). This is a
+  hold-out score, not a live forecast score; see Limits.
 - of the lots it flags as low-competition (bottom 10% by predicted median), **95.2% actually
-  drew two bids or fewer**, against a base rate of 40.3%. The top 5% by P(single bid) drew
-  exactly one bid 98.5% of the time.
+  drew two bids or fewer**, against a base rate of 40.3%. Most flagged lots are
+  limited-procedure notices, which the forward log does not contain; see Limits. The top 5%
+  by P(single bid) drew exactly one bid 98.5% of the time.
 - P(single bid): Brier 0.0970 against 0.2107 for the base rate; ten-bin reliability curve in
   `reliability_test.csv`, worst bin off by 0.035.
 - 10-90 prediction interval: 81.0% coverage on validation, 73.9% on the later window. It is
@@ -92,6 +94,26 @@ python3 -m unittest discover -s tests -v
 
 `metrics.json` records the numbers those runs produced, with the date, so a reader can compare
 their rebuild against it rather than against a memory of a blog post.
+
+## Limits
+
+- The 0.4520 is not a live forecast score. On the later window, the expanding history in
+  `features_history.py` includes the bid counts of earlier later-window lots, while
+  `forecast.py` and `forward_log.py` only get the history that `train_final.py` saves from the
+  training rows. A live-comparable figure needs the later window rescored with history frozen
+  at the cut, the way `forecast.py` sees it.
+- The 95.2% low-competition figure mostly selects limited-procedure notices, where the model
+  predicts a median of one bid (`SLICES.md`). The forward log, which holds the notices a
+  supplier would actually see, has 123 open, 42 selective and 12 unknown lots and no limited
+  ones. The figure also comes from `evaluate_decisions.py`, which fits its own model without
+  the history features, not the shipped one. How the flag does on open and selective notices
+  is not measured yet.
+- The two forward-log runs in `forecasts/`, both from 23 Dec 2026, score the same 176 lots
+  with the same inputs, and the median forecast differs on 166 of them, yet both are labelled
+  `median-quantile0.5 v1`. `forward_log.py` loads `models/median.txt` while `forecast.py`
+  loads `models/q50.txt`, and neither model is committed, so the label alone does not say
+  which model scored a row. Grading these runs needs one median model and its file hash
+  written into every row.
 
 ## Data, licence and attribution
 
