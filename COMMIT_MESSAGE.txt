@@ -1,0 +1,12 @@
+Forecast the number of bids a UK public tender will attract
+
+A count model on Find a Tender OCDS data (Open Government Licence v3.0) that predicts the
+size of the field from the notice alone at publication, with calibrated P(single bid), a
+10-90 interval, a leakage-audited feature set, a strict temporal split and a forward
+prediction log that grades itself as awards are published.
+
+Later-window results: MAE of log-bids 0.4520 against 0.6294 for the strongest baseline;
+Brier 0.0970 against 0.2107 for the base rate; 95.2 percent of flagged low-competition lots
+drew two bids or fewer against a 40.3 percent base rate.
+
+The derived tables and fitted models are not committed: the public registry rebuilds them.
