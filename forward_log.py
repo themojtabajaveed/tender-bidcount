@@ -31,7 +31,9 @@ def main():
     d = featurize(raw, hist)
     feats = json.load(open('models/features.json'))
     X = matrix(d, feats)
-    med = lgb.Booster(model_file='models/median.txt')
+    model_path = 'models/q50.txt'          # the same median model forecast.py serves
+    model_sha = hashlib.sha256(open(model_path, 'rb').read()).hexdigest()
+    med = lgb.Booster(model_file=model_path)
     clf = lgb.Booster(model_file='models/p_single.txt')
     d['pred_median_bids'] = np.clip(np.expm1(med.predict(X)), 1, None).round(2)
     d['p_single_bid'] = clf.predict(X).round(4)
@@ -44,7 +46,10 @@ def main():
         for rec in d[cols].to_dict('records'):
             rec = {k: (None if (isinstance(v, float) and v != v) else v) for k, v in rec.items()}
             rec['forecast_at'] = stamp
-            rec['model'] = 'median-quantile0.5 v1'
+            rec['model'] = 'quantile-0.5'
+            rec['model_sha256'] = model_sha
+            rec['history_mode'] = 'frozen_at_2025-06-30'
+            rec['schema'] = 2
             f.write(json.dumps(rec, default=str) + '\n')
     h = hashlib.sha256(open(path, 'rb').read()).hexdigest()
     open(path + '.sha256', 'w').write(h + '\n')

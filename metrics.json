@@ -10,30 +10,76 @@
     "bid_count_coverage_of_award_lots": 0.628,
     "outlier_rule": "lots with more than 1000 bids dropped (11 rows)"
   },
-  "split": {"train": 87806, "valid": 17780, "test": 22514, "rule": "strictly temporal, 2026-03-31 onwards held out"},
+  "split": {
+    "train": 87806,
+    "valid": 17780,
+    "test": 22514,
+    "rule": "strictly temporal, 2026-03-31 onwards held out"
+  },
   "later_window_mae_log_bids": {
     "global_median": 0.7096,
     "buyer_history_median": 0.6589,
     "cpv_category_median": 0.6294,
     "keyword_heuristic": 0.6298,
     "lightgbm_poisson": 0.6421,
-    "lightgbm_quantile_0.5_shipped": 0.4520
+    "lightgbm_quantile_0.5_shipped": 0.4937
   },
   "later_window_poisson_deviance": {
     "global_median": 22.565,
     "cpv_category_median": 22.428,
     "lightgbm_poisson": 14.825,
-    "lightgbm_quantile_0.5_shipped": 18.9
+    "lightgbm_quantile_0.5_shipped": 16.284
   },
-  "calibration_p_single_bid": {"brier_model": 0.0970, "brier_base_rate": 0.2107,
-                               "actual_rate": 0.301, "mean_predicted": 0.300},
-  "interval_10_90": {"coverage_valid": 0.809, "coverage_test": 0.738, "median_width_bids": 8.7},
-  "decision_metric": {"base_rate_two_or_fewer": 0.403,
-                      "flagged_bottom_decile_two_or_fewer": 0.952,
-                      "flagged_bottom_decile_exactly_one": 0.932,
-                      "top_5pct_p_single_exactly_one": 0.985},
+  "calibration_p_single_bid": {
+    "brier_model": 0.1068,
+    "brier_base_rate": 0.2107,
+    "actual_rate": 0.301,
+    "mean_predicted": 0.3,
+    "worst_reliability_bin": 0.069
+  },
+  "interval_10_90": {
+    "coverage_valid": 0.697,
+    "coverage_test": 0.668,
+    "median_width_bids": 9.2
+  },
+  "decision_metric": {
+    "base_rate_two_or_fewer": 0.403,
+    "flagged_bottom_decile_two_or_fewer": 0.943,
+    "flagged_bottom_decile_exactly_one": 0.914,
+    "top_5pct_p_single_exactly_one": 0.932
+  },
   "corrections_recorded": [
     "CPV missingness is a marker for procedure type, not the cause of error: a text imputer recovers the category at 97.0% top-1 and moves the forecast by 0.002",
-    "training only inside the post-Procurement-Act regime was slightly worse than training on all history (0.4453 vs 0.4366)"
-  ]
+    "training only inside the post-Procurement-Act regime was slightly worse than training on all history (0.4453 vs 0.4366)",
+    "the 0.4520 headline was measured with expanding history the shipped forecaster never had; the production number is 0.4937",
+    "the 94.3% low-competition figure is dominated by limited-procedure notices; on open and selective lots it is 43.1% against a 22.6% base rate"
+  ],
+  "history_mode": "frozen at 2025-06-30 (matches the shipped forecaster); the expanding-history variant measured 0.4520 and is retired",
+  "populations": {
+    "all": {
+      "lots": 22514,
+      "mae_log": 0.4937,
+      "base_rate_two_or_fewer": 0.403,
+      "flagged_decile_two_or_fewer": 0.943,
+      "top5pct_exactly_one": 0.932
+    },
+    "open_and_selective": {
+      "lots": 16114,
+      "mae_log": 0.6166,
+      "base_rate_two_or_fewer": 0.226,
+      "flagged_decile_two_or_fewer": 0.431,
+      "top5pct_exactly_one": 0.316,
+      "baselines": {
+        "cpv_median": 0.7329,
+        "global_median": 0.7431,
+        "buyer_median": 0.7524
+      }
+    },
+    "limited": {
+      "lots": 6388,
+      "mae_log": 0.1837,
+      "base_rate_two_or_fewer": 0.847
+    }
+  },
+  "forward_log_schema": 2
 }

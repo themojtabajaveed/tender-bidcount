@@ -4,7 +4,7 @@ from sklearn.metrics import brier_score_loss
 from feature_pipeline import matrix, feature_columns
 from baselines import mae_log
 
-df = pd.read_parquet('features_hist.parquet')
+df = pd.read_parquet('features_frozen.parquet')
 feats = json.load(open('models/features.json'))
 X = matrix(df, feats)
 ylog = np.log1p(df.bid_count.values)

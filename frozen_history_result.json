@@ -1,0 +1,6 @@
+{
+ "A1_test_mae_log": 0.5505,
+ "A2_test_mae_log": 0.4933,
+ "A2_decision_flagged_decile": 0.941,
+ "A2_decision_base_rate": 0.403
+}

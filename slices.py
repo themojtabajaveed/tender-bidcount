@@ -3,7 +3,7 @@ import json, numpy as np, pandas as pd, lightgbm as lgb
 from feature_pipeline import matrix
 from baselines import mae_log
 
-df = pd.read_parquet('features_hist.parquet')
+df = pd.read_parquet('features_frozen.parquet')
 feats = json.load(open('models/features.json'))
 X = matrix(df, feats)
 m = lgb.Booster(model_file='models/q50.txt')

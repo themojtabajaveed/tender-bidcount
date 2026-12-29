@@ -46,6 +46,7 @@ def featurize(df, hist):
 FEATURES = None
 
 DROP = ('ocid', 'lot_id', 'title', 'release_date', 'split', 'bid_count', 'year', 'buyer_id',
+        'history_mode',
         'tender_days')   # constant in the historical corpus (compiled releases carry no publication
                          # date, so the deadline window cannot be computed), varying at serving time:
                          # a train/serve skew, so it is dropped rather than trusted

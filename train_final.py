@@ -2,7 +2,7 @@
 import json, numpy as np, pandas as pd, lightgbm as lgb, pickle
 from feature_pipeline import matrix, feature_columns
 
-df = pd.read_parquet('features_hist.parquet')
+df = pd.read_parquet('features_frozen.parquet')
 tr = df[df.split != 'test']
 X = matrix(df)
 ylog = np.log1p(df.bid_count.values)

@@ -23,18 +23,29 @@ two-bidder job or a forty-bidder job", because that decides whether the effort i
 | CPV-category median | 0.6294 | 22.428 |
 | BidDue-style keyword heuristic | 0.6298 | 22.428 |
 | LightGBM, Poisson objective | 0.6421 | **14.825** |
-| **LightGBM, quantile 0.5 (shipped)** | **0.4520** | 18.9 |
+| **LightGBM, quantile 0.5 (shipped, history frozen at the cut)** | **0.4937** | **16.284** |
 
-- 28% lower error than the strongest of these baselines (0.4520 against 0.6294). This is a
-  hold-out score, not a live forecast score; see Limits.
-- of the lots it flags as low-competition (bottom 10% by predicted median), **95.2% actually
-  drew two bids or fewer**, against a base rate of 40.3%. Most flagged lots are
-  limited-procedure notices, which the forward log does not contain; see Limits. The top 5%
-  by P(single bid) drew exactly one bid 98.5% of the time.
-- P(single bid): Brier 0.0970 against 0.2107 for the base rate; ten-bin reliability curve in
-  `reliability_test.csv`, worst bin off by 0.035.
-- 10-90 prediction interval: 81.0% coverage on validation, 73.9% on the later window. It is
-  under-covered where the data changed, and that is stated rather than patched.
+- 21.6% lower error than the strongest of these baselines (0.4937 against 0.6294), measured the
+  way the shipped forecaster runs. An earlier README said 0.4520; that number used history the
+  forecaster never had, so it is retired. `RESULTS.md` shows both numbers and why the worse one
+  is the honest one.
+- On the population a supplier actually bids on, open and selective procedures, the model is
+  weaker than the headline: MAE of log-bids 0.6166 against 0.7329 for the best baseline, a 15.9%
+  gain. The headline is pulled down by limited-procedure notices, where it scores 0.1837.
+- the low-competition flag, measured on both populations, because the difference matters:
+
+  | Population | Lots | Base rate, 2 bids or fewer | Flagged decile | Top 5% by P(single), exactly one |
+  |---|---|---|---|---|
+  | all procedures | 22,514 | 40.3% | 94.3% | 93.2% |
+  | open and selective only | 16,114 | 22.6% | **43.1%** | 31.6% |
+
+  The 94.3% headline is real but it is mostly selecting limited-procedure notices, which the
+  forward log never contains. On the notices a supplier actually sees, the flag raises the odds
+  of a two-bidder job from 22.6% to 43.1%. That is a useful lift, and it is not 94%.
+- P(single bid): Brier 0.1068 against 0.2107 for the base rate; ten-bin reliability curve in
+  `reliability_test.csv`, worst bin off by 0.069.
+- 10-90 prediction interval: 69.7% coverage on validation, 66.8% on the later window, against a
+  nominal 80. Under-covered, and stated rather than patched.
 
 ## What is honest to say about it
 
@@ -97,23 +108,20 @@ their rebuild against it rather than against a memory of a blog post.
 
 ## Limits
 
-- The 0.4520 is not a live forecast score. On the later window, the expanding history in
-  `features_history.py` includes the bid counts of earlier later-window lots, while
-  `forecast.py` and `forward_log.py` only get the history that `train_final.py` saves from the
-  training rows. A live-comparable figure needs the later window rescored with history frozen
-  at the cut, the way `forecast.py` sees it.
-- The 95.2% low-competition figure mostly selects limited-procedure notices, where the model
-  predicts a median of one bid (`SLICES.md`). The forward log, which holds the notices a
-  supplier would actually see, has 123 open, 42 selective and 12 unknown lots and no limited
-  ones. The figure also comes from `evaluate_decisions.py`, which fits its own model without
-  the history features, not the shipped one. How the flag does on open and selective notices
-  is not measured yet.
-- The two forward-log runs in `forecasts/`, both from 23 Dec 2026, score the same 176 lots
-  with the same inputs, and the median forecast differs on 166 of them, yet both are labelled
-  `median-quantile0.5 v1`. `forward_log.py` loads `models/median.txt` while `forecast.py`
-  loads `models/q50.txt`, and neither model is committed, so the label alone does not say
-  which model scored a row. Grading these runs needs one median model and its file hash
-  written into every row.
+- **The decision flag is much weaker on the notices a supplier sees.** Measured above: 43.1% of
+  flagged open and selective lots drew two bids or fewer, against a 22.6% base rate. The 94.3%
+  figure is dominated by limited-procedure notices, which never appear in the forward log.
+- **The interval is under-covered**: 66.8% of later-window counts fall inside a nominal 80%
+  interval. It is wider than before (9.2 bids at the median) and still too narrow.
+- **The shipped history table is stale by design.** It is frozen at the cut (June 2025), which is
+  what makes the evaluation honest, but by the corpus end it is eighteen months old. Refreshing
+  it at each run would probably recover part of the 0.04 difference between 0.4937 and the
+  expanding-history 0.4520. That has not been measured, so it is not claimed.
+- **The forward log now names its model.** Rows carry `model`, `model_sha256`, `history_mode` and
+  a schema number. The two December 23 runs predate that and cannot be attributed to a model
+  file; the December 29 run can. Grading should use schema 2 rows only.
+- **No model file is committed**, so `forecast.py` and `grade_log.py` need `train_final.py` run
+  first. That is a four-minute rebuild, not a download.
 
 ## Data, licence and attribution
 

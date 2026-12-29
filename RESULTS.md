@@ -187,3 +187,77 @@ trained out of.** CPV missingness is a proxy for procedure type, which is alread
 Also disproved in the same pass: training only inside the post-Procurement-Act regime (from
 24 Feb 2025) instead of on all history made things slightly worse, 0.4453 against 0.4366 overall
 and 0.5507 against 0.5451 on the absent slice. More data beat regime purity.
+
+## The production number: history frozen at the cut
+
+Everything above measured the model with **expanding** history features: a row sees every earlier
+row, including earlier rows inside the test window. The shipped forecaster does not do that. It
+carries a static history table built on the training period (`models/history.pkl`), so at serving
+time a buyer's history is frozen at the cut. Training on expanding features and serving frozen
+ones is a mismatch, and the 0.4520 headline was measured on the wrong side of it.
+
+Fixed properly: `make_frozen_features.py` replaces every history column with the static
+train-only lookup, `train_final.py` retrains on that table, and training, evaluation and serving
+now see identical semantics. `experiment_frozen_history.py` keeps the two intermediate numbers.
+
+| Model, later window | MAE of log-bids | Poisson deviance |
+|---|---|---|
+| expanding history (what was published before) | 0.4520 | 18.9 |
+| shipped model, frozen history (mismatched) | 0.5505 | 18.4 |
+| **frozen-trained, frozen-served (production)** | **0.4937** | **16.284** |
+
+Against the strongest baseline (CPV-category median, 0.6294) the production model is still
+21.6 percent better, not 28 percent. The 0.4520 number was real for the model it described, but
+it was not the model the forecaster runs, so it is retired from the README.
+
+Costs of the honest version, all measured:
+
+| Metric | Expanding (old headline) | Frozen (production) |
+|---|---|---|
+| MAE of log-bids, later window | 0.4520 | 0.4937 |
+| 10-90 interval coverage, test | 0.738 | **0.668** |
+| median interval width, bids | 8.7 | 9.2 |
+| Brier for P(single bid) | 0.0970 | **0.1068** |
+| worst reliability bin | 0.034 | 0.069 |
+| flagged low-competition decile drew <=2 bids | 0.952 | 0.943 |
+| top 5% by P(single) drew exactly one | 0.985 | 0.932 |
+
+The interval now covers 66.8 percent against a nominal 80, so it is more under-covered than
+before and says so. Calibration is still well ahead of the base rate (Brier 0.1068 against
+0.2107) and the decision claim survives almost intact: 94.3 percent of flagged lots drew two
+bids or fewer, against a 40.3 percent base rate.
+
+One known, unmeasured gap remains: the shipped history table stops at the cut (June 2025), so by
+the corpus end it is about eighteen months stale. Refreshing it at each run would recover some of
+the 0.04 difference, but that improvement has not been measured, so it is not claimed. The next
+honest step is to score a run with the table refreshed to the run date and report that number
+separately.
+
+## Who the flag actually selects, and the population that matters
+
+The 94.3% low-competition figure is real, and it is also mostly a statement about limited-procedure
+notices, which never appear in the forward log. Split by population, with the shipped model on the
+frozen-history table:
+
+| Population | Lots | MAE of log-bids | Base rate, <=2 bids | Flagged decile | Top 5% by P(single), exactly one |
+|---|---|---|---|---|---|
+| all procedures | 22,514 | 0.4937 | 40.3% | 94.3% | 93.2% |
+| open and selective | 16,114 | 0.6166 | 22.6% | **43.1%** | 31.6% |
+| limited | 6,388 | 0.1837 | 84.7% | - | - |
+
+Baselines on the open-and-selective population, same rows: CPV-category median 0.7329, global
+median 0.7431, buyer-history median 0.7524. So the model is 15.9% better than the best baseline
+there, not 21.6%, and the flag takes a two-bidder job from a 22.6% base rate to 43.1%.
+
+That is the number to put in front of a supplier, and it is the one that should have been in the
+README from the start. The all-procedure figures stay, labelled, because deleting them would hide
+that the model is very good at the formulaic half of UK procurement.
+
+## The forward log now names its model
+
+The two 23 December runs were labelled `median-quantile0.5 v1` while `forward_log.py` loaded
+`models/median.txt` and `forecast.py` loaded `models/q50.txt`, and neither file was committed, so
+the label did not identify what scored a row. Fixed: `forward_log.py` loads `models/q50.txt`, the
+same file `forecast.py` serves, and every row now carries `model`, `model_sha256`,
+`history_mode: frozen_at_2025-06-30` and `schema: 2`. The 29 December run is the first with that
+schema; grading should use schema 2 rows only.
